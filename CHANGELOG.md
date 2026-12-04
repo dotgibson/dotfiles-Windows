@@ -6,6 +6,16 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **The three sync bots are one workflow, `vendor-sync.yml`.** `nvim-sync.yml`,
+  `starship-sync.yml` and `theme-sync.yml` were ~190 lines each and differed only in the
+  script they ran, the paths they judged, the runner and the PR wording. They are now three
+  rows of one matrix, about 190 lines in total, with the same branches
+  (`automation/{nvim,starship,theme}-sync`), PR titles, App-token handling and red-on-no-token
+  step. All three rows run on Tuesdays at 08:00 UTC instead of a day apart. The `.ps1`
+  scripts are unchanged apart from comments naming the new file.
+
 ### Fixed
 
 - **The three sync bots go red when they cannot mint the fleet App token.** `nvim-sync`,

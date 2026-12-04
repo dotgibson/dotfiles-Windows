@@ -1,0 +1,188 @@
+name: vendor-sync
+
+# Keep the three assets this host vendors in step with their sources, and open a PR when
+# one has ACTUALLY drifted. One job per asset, from one matrix; workflow_dispatch syncs on
+# demand. This replaces three near-identical files (nvim-sync.yml, starship-sync.yml,
+# theme-sync.yml) that differed only in the rows of the matrix below.
+#
+#   nvim     — nvim/ from dotgibson/dotfiles-nvim, pinned in nvim.lock (dotfiles-core#1124).
+#              nvim-sync.ps1 pins the newest vX.Y.Z editor RELEASE, not a branch tip, and
+#              uses robocopy /MIR, so this row needs windows-latest.
+#   starship — starship/starship.toml from dotfiles-core. It is cross-shell (Core carries
+#              `powershell_indicator`), so the host shares the canonical file verbatim.
+#   theme    — theme/palette.toml from dotfiles-core, the fleet's only authored colours
+#              (dotfiles-core#679). The palette is an INPUT, not a leaf config, so this row
+#              also re-runs gen-theme.ps1: a sync that stopped at the copy would land a new
+#              palette beside consumers still rendered from the old one, and the theme-gen
+#              gate would (correctly) fail the bot's own PR (#228).
+#
+# Each row judges drift on its CONTENT paths only. The `.core-ref` / `nvim.lock` stamps
+# carry a per-run `synced` timestamp, so they are reverted when nothing else moved and are
+# committed WITH the content when it did: a window where the tree moved and the pin did not
+# reads as a hand-edit to the parity gate.
+#
+# AUTH — a GitHub App token, not GITHUB_TOKEN. GitHub starts NO workflow run from an event
+# the default token created (its recursion guard), so a PR opened with it never fires
+# ci.yml, never collects the required contexts, and sits BLOCKED until a human closes and
+# reopens it (#265). The token is minted from the fleet App (FLEET_APP_CLIENT_ID variable +
+# FLEET_APP_PRIVATE_KEY secret; dotfiles-core's GITHUB-APP-AUTH.md), scoped to this repo
+# and to contents + pull-requests write — deliberately NOT workflows: write. A run with no
+# token still opens the PR (so a real drift lands behind a manual nudge), then warns, and
+# fails at the end so a degraded run cannot read as green (#269).
+
+on:
+  schedule:
+    - cron: "0 8 * * 2" # Tuesdays 08:00 UTC, all three rows
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    # Fork guard (G9): only the canonical repo has anything to sync.
+    if: github.repository_owner == 'dotgibson'
+    name: sync (${{ matrix.asset }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    # Ref-independent and per row: each bot force-updates ONE fixed branch, so a row's runs
+    # must never overlap, while the three rows run side by side.
+    concurrency:
+      group: vendor-sync-${{ matrix.asset }}
+      cancel-in-progress: true
+    permissions:
+      contents: write # push the sync branch
+      pull-requests: write # open/update the PR
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - asset: nvim
+            runner: windows-latest
+            script: ./nvim-sync.ps1
+            regen: ""
+            judge: nvim
+            stamp: nvim.lock
+            add: nvim nvim.lock
+            title: "chore(nvim): sync nvim/ from dotfiles-nvim"
+            source: "`dotgibson/dotfiles-nvim` published an editor release ahead of the vendored copy here; this re-runs `nvim-sync.ps1`."
+          - asset: starship
+            runner: ubuntu-latest
+            script: ./starship-sync.ps1
+            regen: ""
+            judge: starship/starship.toml
+            stamp: starship/.core-ref
+            add: starship/starship.toml starship/.core-ref
+            title: "chore(starship): sync starship.toml from dotfiles-core"
+            source: "Core's `starship.toml` moved ahead of the vendored copy here; this re-runs `starship-sync.ps1`."
+          - asset: theme
+            runner: ubuntu-latest
+            script: ./theme-sync.ps1
+            regen: ./gen-theme.ps1
+            judge: theme/palette.toml powershell/ psmux/
+            stamp: theme/.core-ref
+            add: theme/palette.toml theme/.core-ref powershell/ psmux/
+            title: "chore(theme): sync palette from dotfiles-core and regenerate"
+            source: "Core's `palette.toml` moved ahead of the vendored copy here; this re-runs `theme-sync.ps1` and `gen-theme.ps1`."
+    env:
+      BRANCH: automation/${{ matrix.asset }}-sync
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      # Presence flag for the App key ('true'/'false', never the key): a step `if:` cannot
+      # test a secret, but it can test an env derived from one.
+      HAS_APP_KEY: ${{ secrets.FLEET_APP_PRIVATE_KEY != '' }}
+    steps:
+      - name: Mint a scoped installation token (if the App is installed here)
+        id: app
+        if: vars.FLEET_APP_CLIENT_ID != '' && env.HAS_APP_KEY == 'true'
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          # client-id, not the deprecated app-id (dotfiles-core#831).
+          client-id: ${{ vars.FLEET_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FLEET_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      # Gate on the TOKEN, not on steps.app.outcome: it is empty whether the mint was
+      # SKIPPED or ATTEMPTED AND FAILED, and `conclusion` is `success` in both (#269).
+      - name: Warn if no App token was minted (the PR will open BLOCKED)
+        if: steps.app.outputs.token == ''
+        shell: bash # explicit: the nvim row runs on windows-latest, whose default is pwsh
+        env:
+          MINT: ${{ steps.app.outcome }}
+        run: |
+          set -euo pipefail
+          echo "::warning::The fleet App token was not minted (mint step: ${MINT:-unknown}), so any PR this run opens is opened by GITHUB_TOKEN. ci.yml will not fire on it and it will sit BLOCKED until someone closes and reopens it (#265). Check that dotgibson-fleet-sync is still installed on this repo (dotfiles-core's GITHUB-APP-AUTH.md)."
+          {
+            echo "### ⚠️ No fleet App token — any PR this run opens will sit BLOCKED"
+            echo
+            echo "The mint step was \`${MINT:-unknown}\`, so the PR is opened with \`GITHUB_TOKEN\`."
+            echo "\`skipped\` means no \`FLEET_APP_CLIENT_ID\` variable or \`FLEET_APP_PRIVATE_KEY\`"
+            echo "secret reached this run; \`failure\` means the mint was attempted and returned nothing."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true # the bot pushes its branch before opening the PR
+          token: ${{ steps.app.outputs.token || github.token }}
+      - name: Sync ${{ matrix.asset }} from its source
+        shell: pwsh
+        env:
+          SCRIPT: ${{ matrix.script }}
+        run: '& $env:SCRIPT'
+      - name: Regenerate the terminal layer from the new palette
+        if: matrix.regen != ''
+        shell: pwsh
+        env:
+          REGEN: ${{ matrix.regen }}
+        run: '& $env:REGEN'
+      - name: Open a PR if ${{ matrix.asset }} drifted
+        shell: bash
+        env:
+          # Step scope: a job-level env cannot read the steps context.
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          ASSET: ${{ matrix.asset }}
+          JUDGE: ${{ matrix.judge }}
+          STAMP: ${{ matrix.stamp }}
+          ADD: ${{ matrix.add }}
+          TITLE: ${{ matrix.title }}
+          SOURCE: ${{ matrix.source }}
+        run: |
+          set -euo pipefail
+          # status --porcelain, NOT diff --quiet, so a file NEW upstream still counts.
+          # $JUDGE and $ADD are space-separated path lists, split on purpose.
+          # shellcheck disable=SC2086
+          changed="$(git status --porcelain -- $JUDGE)"
+          if [ -z "$changed" ]; then
+            git checkout -- "$STAMP" 2>/dev/null || true
+            echo "✅ $ASSET already in step with its source" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          # shellcheck disable=SC2086
+          git add $ADD
+          git commit -m "$TITLE ($ASSET-sync bot)"
+          git push -f -u origin "$BRANCH"
+          # Idempotent: update the existing PR if one is already open for this branch.
+          if [ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$BRANCH" --base "$DEFAULT_BRANCH" --title "$TITLE" \
+              --body "Automated by the vendor-sync bot ($ASSET). $SOURCE Review the diff, let CI run, then merge."
+          fi
+          echo "🧩 opened/updated PR on \`$BRANCH\`" >> "$GITHUB_STEP_SUMMARY"
+      # Runs AFTER the PR step, so a real drift is already open and can be nudged by hand;
+      # what a warning could not do is reach anyone, since a green scheduled run is read by
+      # nobody (#265, dotgibson/dotfiles-nvim#16).
+      - name: Fail if no App token was minted
+        if: steps.app.outputs.token == ''
+        shell: bash
+        env:
+          MINT: ${{ steps.app.outcome }}
+          HAS_CLIENT_ID: ${{ vars.FLEET_APP_CLIENT_ID != '' }}
+        run: |
+          if [ "$HAS_APP_KEY" != true ] || [ "$HAS_CLIENT_ID" != true ]; then
+            why="FLEET_APP_PRIVATE_KEY visible: $HAS_APP_KEY, FLEET_APP_CLIENT_ID visible: $HAS_CLIENT_ID — share the org secret/variable with ${GITHUB_REPOSITORY}"
+          else
+            why="the mint ran and ended '${MINT:-unknown}' — is dotgibson-fleet-sync installed on ${GITHUB_REPOSITORY}?"
+          fi
+          echo "::error title=PR not App-authored::No App token was minted, so any PR this run opened is GITHUB_TOKEN-authored and its CI will not start: $why"
+          exit 1
