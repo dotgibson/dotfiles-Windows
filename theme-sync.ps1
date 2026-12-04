@@ -218,7 +218,7 @@ try {
         if ($LASTEXITCODE -ne 0) { git -C $srcRepo fetch --tags --quiet 2>$null }
     }
     # Describe HEAD rather than $sha, and don't reorder this with the `git show` below
-    # it: that show resets $LASTEXITCODE, and .github/workflows/theme-sync.yml runs this
+    # it: that show resets $LASTEXITCODE, and .github/workflows/vendor-sync.yml runs this
     # script under `shell: pwsh`, whose epilogue is `exit $LASTEXITCODE`.
     $tag  = Get-CoreDescribeTag -RepoPath $srcRepo -Rev 'HEAD'
     $when = (& git -C $srcRepo show -s --format=%cs HEAD 2>$null)

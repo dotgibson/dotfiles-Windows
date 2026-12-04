@@ -62,7 +62,7 @@ function Get-StarshipSyncRefPlan {
 # carried forward.
 #
 # The bug this closes: starship/.core-ref recorded `pinned = v4.9.0` (set by a
-# deliberate `-Ref v4.9.0` run), but .github/workflows/starship-sync.yml invokes
+# deliberate `-Ref v4.9.0` run), but .github/workflows/vendor-sync.yml invokes
 # this script BARE — no -Ref. The next scheduled run would therefore have synced
 # the branch tip and rewritten `pinned = (branch tip)`, silently discarding the
 # decision with nothing in the diff to say a pin had been dropped.

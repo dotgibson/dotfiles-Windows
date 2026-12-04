@@ -292,7 +292,7 @@ try {
     #
     # Don't reorder this with the `git show`-free reads around it: a describe that
     # legitimately finds nothing resets $LASTEXITCODE, and
-    # .github/workflows/nvim-sync.yml runs this script under `shell: pwsh`, whose
+    # .github/workflows/vendor-sync.yml runs this script under `shell: pwsh`, whose
     # epilogue is `exit $LASTEXITCODE` — that must not turn the bot run red.
     if ($plan.Mode -eq 'release') {
         $tag = $fetchTarget

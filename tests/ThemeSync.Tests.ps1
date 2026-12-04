@@ -12,7 +12,7 @@ BeforeAll {
 AfterAll { Remove-Item Env:DOTFILES_THEMESYNC_LIBONLY -ErrorAction SilentlyContinue }
 
 Describe 'Get-ThemeSyncPin' {
-    # Same bug the starship resolver closes: .github/workflows/theme-sync.yml invokes
+    # Same bug the starship resolver closes: .github/workflows/vendor-sync.yml invokes
     # theme-sync.ps1 BARE, so without this a deliberate `pinned = vX.Y.Z` would be
     # silently reverted to the branch tip with nothing in the diff to say so.
     It 'carries a recorded pin forward when no -Ref is given' {
