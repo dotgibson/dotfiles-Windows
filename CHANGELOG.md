@@ -8,6 +8,12 @@ so entries are grouped by theme rather than strict semver releases.
 
 ### Changed
 
+- **`claude-routines.yml` is a short caller of dotfiles-core's reusable workflow.** It
+  schedules `/release-readiness` and `/release-notes` as before, but each job now calls
+  `claude-routines-call.yml@v7`, which owns the runner, the pinned Claude Code version and
+  the checkout. Each run's `--allowedTools` now comes from the routine's own
+  `allowed-tools:` frontmatter instead of a copy in the workflow.
+
 - **The three sync bots are one workflow, `vendor-sync.yml`.** `nvim-sync.yml`,
   `starship-sync.yml` and `theme-sync.yml` were ~190 lines each and differed only in the
   script they ran, the paths they judged, the runner and the PR wording. They are now three
