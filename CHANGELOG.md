@@ -24,6 +24,19 @@ so entries are grouped by theme rather than strict semver releases.
 
 ### Fixed
 
+- **psmux: drag, double-click and triple-click copy work again.** `mouse-selection` and
+  `pwsh-mouse-selection` were both `off`, which left no mouse copy inside psmux: psmux drew
+  no selection, and Windows Terminal passes every unshifted click to psmux. Both are now `on`:
+  a drag copies on release, double-click takes a word, triple-click a line, clipped to the
+  pane. nvim, lazygit and htop keep their own mouse, because psmux only selects in panes
+  that did not ask for mouse tracking. Shift+drag still gives Windows Terminal's own
+  selection, inside nvim too.
+
+- **psmux: `G` in copy mode goes to the bottom.** Every psmux release up to 3.4.0 scrolls
+  the view on `history-bottom` but leaves the copy cursor where it was, so `G` did nothing
+  and `gg V G y` could not select the whole history. `G` is rebound to a long
+  `cursor-down` run until a psmux release ships upstream's fix (psmux/psmux#1124).
+
 - **The three sync bots go red when they cannot mint the fleet App token.** `nvim-sync`,
   `starship-sync` and `theme-sync` already warned (#269) when the mint was skipped or
   failed, but a warning on a green scheduled run reaches nobody: the PR they then open
