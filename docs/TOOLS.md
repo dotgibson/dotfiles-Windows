@@ -185,13 +185,13 @@ persistence work in **pwsh on the host** without WSL, Cygwin, or MSYS2. It ships
 | Requires | Windows 10/11 + PowerShell 7 (already the host target)                                                  |
 
 The vendored `psmux/psmux.conf` sticks to mostly **portable** tmux options
-(prefix remapped to `C-a`, mouse on with `mouse-selection off` so in-pane TUIs
-own their mouse, vi copy-mode, `base-index 1`, OSC52 clipboard,
+(prefix remapped to `C-a`, mouse on with psmux's drag selection, which yields to
+any in-pane TUI that asks for the mouse, vi copy-mode, `base-index 1`, OSC52 clipboard,
 tokyonight-storm status bar) so the same file can later be shared with /
-vendored from Core the way the nvim tree is. The one psmux-specific exception is
-`pwsh-mouse-selection off` (no upstream-tmux equivalent) — it must stay off or
-psmux re-encodes clicks as X10 and leaks `<leader>` into nvim, so the file is
-not a drop-in for upstream tmux unchanged.
+vendored from Core the way the nvim tree is. The psmux-specific exceptions are
+`mouse-selection` and `pwsh-mouse-selection` (no upstream-tmux equivalents; both
+`on`, for copy-on-release drag selection at the shell), so the file is not a
+drop-in for upstream tmux unchanged.
 
 **Two caveats worth knowing:**
 

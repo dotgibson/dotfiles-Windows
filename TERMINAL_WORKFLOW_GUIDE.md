@@ -154,8 +154,10 @@ tokyonight-storm palette but is **standalone** — it can't run bash status scri
 Prefix is **`C-a`** (screen-style; `C-b` unbound). Key options: `base-index 1`,
 `pane-base-index 1`, `escape-time 10`, `history-limit 100000`, `mode-keys vi`, `focus-events on`,
 `allow-passthrough on`, `set-clipboard on` (OSC 52). The **mouse trio** — `mouse on`,
-`mouse-selection off`, `pwsh-mouse-selection off` — forwards raw clicks to in-pane TUIs (nvim,
-lazygit, htop) instead of psmux intercepting them.
+`mouse-selection on`, `pwsh-mouse-selection on` — gives drag-to-copy at the shell (copy on
+release, double-click a word, triple-click a line, pane-clipped), while any pane whose program
+asked for mouse tracking (nvim, lazygit, htop) still gets its own clicks. Hold **Shift** to drag
+or double-click with Windows Terminal's own selection instead, which works inside nvim too.
 
 ### 2.3 The status line (hand-rolled Tokyo Night Storm)
 
@@ -396,7 +398,7 @@ never imports a second copy (#286); a version guard warns if it is < 2.2.0 (brac
 | pane | `prefix H/J/K/L` | resize ±5 (**not** repeatable — avoids stuck prefix pill) | Resize |
 | pane | `prefix m` / `x` / `X` / `*` / `P` / `F` | zoom / kill / swap-down / sync-panes / border-titles / floating popup | Pane verbs |
 | window | `M-H` / `M-L` (Alt+Shift, no prefix) | previous / next window | Cycle windows |
-| copy | `prefix Enter` · `v`/`C-v`/`y` | copy-mode · select / rectangle / copy-pipe `clip.exe` | Scrollback & yank to clipboard |
+| copy | `prefix Enter` · `v`/`C-v`/`y` · `gg`/`G` | copy-mode · select / rectangle / copy-pipe `clip.exe` · top / bottom of history | Scrollback & yank to clipboard |
 
 ### 4.6 psmux root-table & Windows Terminal keys (`windows-terminal/settings.json`)
 

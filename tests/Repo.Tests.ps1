@@ -227,6 +227,20 @@ Describe 'psmux config' {
         $script:Conf | Should -Match "(?m)^set -og\s+$([regex]::Escape($Opt))\b"
         $script:Conf | Should -Not -Match "(?m)^set -g\s+$([regex]::Escape($Opt))\b"
     }
+    It 'keeps psmux drag-to-copy on (<Opt>)' -ForEach @(
+        @{ Opt = 'mouse-selection' }
+        @{ Opt = 'pwsh-mouse-selection' }
+    ) {
+        # Off left no mouse copy in psmux at all: psmux drew no selection, and Windows
+        # Terminal hands every unshifted click to psmux. Neither option takes the mouse from
+        # a TUI — psmux only selects in panes that did not ask for mouse tracking.
+        $script:Conf | Should -Match "(?m)^set -g\s+$([regex]::Escape($Opt))\s+on\s*$"
+        $script:Conf | Should -Not -Match '(?m)^set -g\s+mouse-selection-force\s+on'
+    }
+    It 'rebinds copy-mode-vi G to reach the bottom (history-bottom leaves the cursor behind <= 3.4.0)' {
+        $reset = Get-Content (Join-Path (Split-Path -Parent $PSScriptRoot) 'psmux/psmux.reset.conf') -Raw
+        $reset | Should -Match '(?m)^bind -T copy-mode-vi G\s+send-keys -X -N \d+ cursor-down\s*$'
+    }
     It 'spaces its bar gaps with #{p<n>:}, which psmux will not collapse' {
         # psmux parses option values as split_whitespace() + join(" "), so ANY run of real
         # spaces in these two values silently becomes one -- the twelve-space cwd->clock gap
