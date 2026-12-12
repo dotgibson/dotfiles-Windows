@@ -135,6 +135,72 @@ function modules-localize {
     }
 }
 
+# --- ssh: step psmux aside for a nested remote tmux --------------------------------
+# Every Linux box in the fleet auto-attaches tmux on an ssh login (a dropped link must
+# leave a live session behind), so `ssh host` from a psmux pane nests two multiplexers.
+# For the length of an INTERACTIVE login this wrapper puts the pane's psmux session in
+# passthrough — prefix None, key table `off`, status hidden — so every key, C-a included,
+# reaches the remote tmux and its bar ("󰒋 host · L2") is the only bar; `finally` puts it
+# back however ssh ends. LC_DOTFILES_DEPTH=1 tells the remote it is one layer down
+# (ssh/config SendEnvs it). F12 toggles the same thing by hand (psmux/psmux.conf).
+# Mirrors Core's zsh wrapper (dotgibson/dotfiles-core#1318): a remote command,
+# -N/-f/-T/-W/-O/-G/-V/-Q, redirected output, a shell outside psmux, or
+# DOTFILES_TMUX_NEST=0 go straight to ssh.exe untouched.
+function Test-SshInteractive {
+    [OutputType([bool])]
+    param([string[]]$SshArgs)
+    $takes = 'BbcDEeFIiJLlmoPpRSw'   # option letters that take a value (man ssh)
+    $hostSeen = $false; $force = $false
+    for ($n = 0; $n -lt $SshArgs.Count; $n++) {
+        $a = [string]$SshArgs[$n]
+        if ($hostSeen) { return $force }   # a remote command follows: interactive only under -t
+        if ($a -ceq '--') {
+            if ($n + 1 -lt $SshArgs.Count) { $hostSeen = $true; $n++ }
+            continue
+        }
+        if ($a.Length -gt 1 -and $a[0] -eq '-') {
+            for ($i = 1; $i -lt $a.Length; $i++) {
+                $c = [string]$a[$i]
+                if ('NTfWOGVQ'.Contains($c)) { return $false }
+                if ($c -ceq 't') { $force = $true; continue }
+                if ($takes.Contains($c)) {
+                    if ($i -eq $a.Length - 1) { $n++ }   # value is the next word (-p 22), not glued (-p22)
+                    break
+                }
+            }
+            continue
+        }
+        $hostSeen = $true
+    }
+    return $hostSeen
+}
+
+function ssh {
+    $real = Get-Command ssh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $real) { Write-DotErr 'ssh: no OpenSSH client on PATH' 'winget install Microsoft.OpenSSH.Beta, or enable the OpenSSH Client feature'; return }
+    $sshArgs = [string[]]$args
+    if (-not (Test-InMux) -or $env:DOTFILES_TMUX_NEST -eq '0' -or [Console]::IsOutputRedirected -or
+        -not (Test-Cmd psmux) -or -not (Test-SshInteractive $sshArgs)) {
+        & $real.Source @sshArgs
+        return
+    }
+    # Built as whole argv arrays: the target goes in as data, never as a bare `@name` on a
+    # psmux line (tests/ lints those, since an @option name there would splat away).
+    $t = if ($env:TMUX_PANE) { @('-t', $env:TMUX_PANE) } else { @() }
+    $enter = @('set') + $t + @('prefix', 'None', ';', 'set') + $t + @('key-table', 'off', ';', 'set') + $t + @('status', 'off')
+    $leave = @('set', '-u') + $t + @('prefix', ';', 'set', '-u') + $t + @('key-table', ';', 'set', '-u') + $t + @('status')
+    $prevDepth = $env:LC_DOTFILES_DEPTH
+    $env:LC_DOTFILES_DEPTH = '1'
+    psmux $enter 2>$null | Out-Null
+    try {
+        & $real.Source @sshArgs
+    } finally {
+        psmux $leave 2>$null | Out-Null
+        if ($null -eq $prevDepth) { Remove-Item Env:LC_DOTFILES_DEPTH -ErrorAction SilentlyContinue }
+        else { $env:LC_DOTFILES_DEPTH = $prevDepth }
+    }
+}
+
 # --- Start psmux session (top-level interactive shell only) -------------------
 # Pane detection is Test-InMux (core/05-lib.ps1) — the single source of truth,
 # shared with os/33-psmux-pill.ps1. If a shell that IS in a pane weren't
@@ -159,11 +225,10 @@ $InMux = Test-InMux
 # This is the off-switch to reach for if psmux ever misbehaves on launch and you
 # need a prompt without it (you can still run `mux` by hand afterward).
 #
-# Also skip over ssh ($env:SSH_CONNECTION set — Windows OpenSSH sets it): arriving
-# over ssh you're normally already inside a multiplexer on the client, so auto-
-# attaching here just nests a mux you'd close anyway. Run `mux` by hand if you do
-# want a server-side session. Fleet-wide policy, mirrored in dotfiles-Debian's
-# os/debian.zsh tmux auto-attach.
+# Still skips over ssh ($env:SSH_CONNECTION set — Windows OpenSSH sets it). The Linux
+# layers now auto-attach over ssh, because the client's tmux steps aside for them
+# (Ssh-Interactive below, Core's tmux-nest.sh); this box stays out of that until
+# psmux under sshd's ConPTY is proven. Run `mux` by hand for a session over ssh.
 if ((Test-Cmd psmux) -and -not $InMux -and -not $env:PSMUX_AUTOLAUNCHED -and
     $env:PSMUX_NO_AUTOLAUNCH -ne '1' -and -not $env:SSH_CONNECTION -and
     (Test-InteractiveShell)) {

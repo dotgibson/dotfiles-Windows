@@ -44,6 +44,7 @@ $rows = @(
     ,@('pane', 'prefix X',        'swap pane down')
     ,@('pane', 'prefix P',        'toggle per-pane titles')
     ,@('pane', 'prefix *',        'synchronize-panes toggle (type into all)')
+    ,@('pane', 'F12',             'nested ssh: hand every key to the remote tmux (toggle)')
     ,@('pane', 'prefix F',        'floating popup shell (host equivalent of new-pane)')
     # NOTE: C-h/j/k/l pane-select is bound at root (no prefix) to mirror the
     # fleet's vim-tmux-navigator muscle memory. The host has no is_vim guard, so
