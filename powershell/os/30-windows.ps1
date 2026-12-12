@@ -184,14 +184,18 @@ function ssh {
         & $real.Source @sshArgs
         return
     }
+    # Built as whole argv arrays: the target goes in as data, never as a bare `@name` on a
+    # psmux line (tests/ lints those, since an @option name there would splat away).
     $t = if ($env:TMUX_PANE) { @('-t', $env:TMUX_PANE) } else { @() }
+    $enter = @('set') + $t + @('prefix', 'None', ';', 'set') + $t + @('key-table', 'off', ';', 'set') + $t + @('status', 'off')
+    $leave = @('set', '-u') + $t + @('prefix', ';', 'set', '-u') + $t + @('key-table', ';', 'set', '-u') + $t + @('status')
     $prevDepth = $env:LC_DOTFILES_DEPTH
     $env:LC_DOTFILES_DEPTH = '1'
-    psmux set @t prefix None ';' set @t key-table off ';' set @t status off 2>$null | Out-Null
+    psmux $enter 2>$null | Out-Null
     try {
         & $real.Source @sshArgs
     } finally {
-        psmux set -u @t prefix ';' set -u @t key-table ';' set -u @t status 2>$null | Out-Null
+        psmux $leave 2>$null | Out-Null
         if ($null -eq $prevDepth) { Remove-Item Env:LC_DOTFILES_DEPTH -ErrorAction SilentlyContinue }
         else { $env:LC_DOTFILES_DEPTH = $prevDepth }
     }
