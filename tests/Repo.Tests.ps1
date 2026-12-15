@@ -241,44 +241,41 @@ Describe 'psmux config' {
         $reset = Get-Content (Join-Path (Split-Path -Parent $PSScriptRoot) 'psmux/psmux.reset.conf') -Raw
         $reset | Should -Match '(?m)^bind -T copy-mode-vi G\s+send-keys -X -N \d+ cursor-down\s*$'
     }
-    It 'spaces its bar gaps with #{p<n>:}, which psmux will not collapse' {
+    It 'keeps the bar to single-space gaps (psmux collapses any wider run)' {
         # psmux parses option values as split_whitespace() + join(" "), so ANY run of real
         # spaces in these two values silently becomes one -- the twelve-space cwd->clock gap
-        # rendered as a single space for as long as it existed. #{p<n>:} pads an empty body at
-        # RENDER time, after the parser, and is the same idiom Core's tmux.conf uses.
+        # rendered as a single space for as long as it existed. A wider gap must be #{p<n>:},
+        # which pads at RENDER time, after the parser. Core's spacing contract (#1312) wants
+        # exactly one space between segments, so today there is none.
         foreach ($seg in @($script:StatusLeft, $script:StatusRight)) {
             $seg | Should -Not -Match '  ' -Because 'a multi-space gap collapses to one; use #{p<n>:}'
         }
-        # ...and the gaps are actually there (a guard that only forbids is a guard that
-        # passes when someone deletes the spacing altogether).
-        $script:StatusLeft  | Should -Match '#\{p\d+:\}'
-        $script:StatusRight | Should -Match '#\{p\d+:\}'
     }
-    It 'keeps the prefix/copy/idle indicator branches the same width' {
-        # The invariant that stops holding the prefix key from sliding the IP pill sideways.
-        # These branches are the gap between #S and the pill, so they must render identically
-        # wide: 2 blanks + a 1-cell glyph + 2 blanks, against 5 blanks when idle.
-        # Anchored on #{p<n>:} in every branch: status-left opens with a SECOND
-        # #{?client_prefix,...} — the colour selector — and an unanchored pattern matches that
+    It 'sits flush to the bar edges (Core #1312 spacing contract)' {
+        $script:StatusLeft  | Should -Not -Match '^\s' -Because 'the left island starts at the edge'
+        $script:StatusRight | Should -Not -Match '\s$' -Because 'the right island ends at the edge'
+        # ...and the segments are still separated (a guard that only forbids is a guard that
+        # passes when someone deletes the spacing altogether).
+        $script:StatusLeft  | Should -Match '\} #S #\['
+        $script:StatusRight | Should -Match '%H:%M #\['
+    }
+    It 'pins the tab styles so the active underline stays centred' {
+        $script:Conf | Should -Match '(?m)^set -g window-status-style default\s*$'
+        $script:Conf | Should -Match '(?m)^set -g window-status-current-style default\s*$'
+    }
+    It 'leads with a one-glyph state indicator so the prefix cannot shift the bar' {
+        # Core #1312 parity: glyph first, then #S. Every branch is exactly ONE glyph, so holding
+        # the prefix (or entering copy mode) never slides #S or the IP pill sideways.
+        # Anchored on the glyph selector right before ' #S': status-left opens with a SECOND
+        # #{?client_prefix,...} -- the colour selector -- and an unanchored pattern matches that
         # one instead and silently compares palette names.
         $m = [regex]::Match($script:StatusLeft,
-            '#\{\?client_prefix,(?<pfx>[^,]*#\{p\d+:\}[^,]*),#\{\?pane_in_mode,(?<copy>[^,]*#\{p\d+:\}[^,]*),(?<idle>[^,]*#\{p\d+:\}[^,]*)\}\}')
-        $m.Success | Should -BeTrue -Because 'the three-branch indicator should still be in status-left'
-        # Width = the #{p<n>:} pads plus one cell per remaining rune. The indicator glyphs are
-        # astral (U+F0820 / U+F018F) so they are TWO UTF-16 chars each but measured one cell
-        # on a real terminal — count runes, not chars.
-        $width = {
-            param($s)
-            $pad = ([regex]::Matches($s, '#\{p(\d+):\}') | ForEach-Object { [int]$_.Groups[1].Value } |
-                Measure-Object -Sum).Sum
-            $rest = [regex]::Replace($s, '#\{p\d+:\}', '')
-            [int]$pad + @($rest.EnumerateRunes()).Count
+            '#\{\?client_prefix,(?<pfx>[^,{}]*),#\{\?pane_in_mode,(?<copy>[^,{}]*),(?<idle>[^,{}]*)\}\} #S')
+        $m.Success | Should -BeTrue -Because 'the three-branch indicator should lead status-left, before #S'
+        # The glyphs are astral (U+F0820 / U+F018F / U+F018D), so count runes, not UTF-16 chars.
+        foreach ($b in 'pfx', 'copy', 'idle') {
+            @($m.Groups[$b].Value.EnumerateRunes()).Count | Should -Be 1 -Because "the $b branch must be one glyph"
         }
-        $pfx  = & $width $m.Groups['pfx'].Value
-        $copy = & $width $m.Groups['copy'].Value
-        $idle = & $width $m.Groups['idle'].Value
-        $pfx  | Should -Be $idle -Because "prefix branch is $pfx cells, idle is $idle"
-        $copy | Should -Be $idle -Because "copy-mode branch is $copy cells, idle is $idle"
     }
     It 'never spawns a process on the render path' {
         # The hard rule from the config header: psmux expands these SYNCHRONOUSLY on
