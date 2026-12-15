@@ -15,7 +15,7 @@
 # ---------------------------------------------------------------------------
 nvim_repo=dotgibson/dotfiles-nvim
 nvim_branch=main
-nvim_sha=7ba9457f0a1b795d9fe67870ba4fc7cab779f64e
-nvim_version=1.0.0
-nvim_tag=v1.0.0
-synced=2026-09-17T23:14:57Z
+nvim_sha=4c124ec57da7b071e548319e37964ebcca135ea7
+nvim_version=1.1.0
+nvim_tag=v1.1.0
+synced=2026-12-15T16:07:47Z
