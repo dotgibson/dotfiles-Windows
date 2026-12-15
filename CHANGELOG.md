@@ -20,6 +20,16 @@ so entries are grouped by theme rather than strict semver releases.
 
 ### Changed
 
+- **psmux bar: even spacing, state glyph first** (`psmux/psmux.conf`). Parity with
+  dotgibson/dotfiles-core#1312. The session segment now reads `󰆍 main` (orange `󰠠` with the
+  prefix held, yellow `󰆏` in copy mode) instead of a trailing indicator padded to five cells.
+  Segments sit flush to the bar's edges with exactly one space between them: the twelve-cell
+  cwd→clock and two-cell clock→power gaps are gone. `window-status-style` and
+  `window-status-current-style` are pinned to `default` so the active tab's underline stays
+  centred. Core #1319's `off`-table mouse bindings are deliberately NOT ported: psmux looks
+  mouse keys up in copy-mode and root only, never the session key table, so wheel scrolling
+  already works during ssh passthrough. `psmux.conf` now says so beside the F12 binds.
+
 - **`claude-routines.yml` is a short caller of dotfiles-core's reusable workflow.** It
   schedules `/release-readiness` and `/release-notes` as before, but each job now calls
   `claude-routines-call.yml@v7`, which owns the runner, the pinned Claude Code version and
