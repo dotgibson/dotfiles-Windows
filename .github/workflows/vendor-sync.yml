@@ -128,6 +128,25 @@ jobs:
         env:
           SCRIPT: ${{ matrix.script }}
         run: '& $env:SCRIPT'
+      # A recorded pin is STICKY (starship-sync.ps1 / theme-sync.ps1 honour it on every run,
+      # by design), so a pinned row reports "already in step" forever and nothing else
+      # notices: starship sat on `pinned = v7.3.0` from September to December while Core
+      # moved on. Say so on every run, in the annotations and the summary, so a pin is a
+      # visible decision rather than a silent freeze. `-Force` on the script drops it.
+      - name: Flag a sticky pin on ${{ matrix.asset }}
+        if: endsWith(matrix.stamp, '.core-ref')
+        shell: bash
+        env:
+          ASSET: ${{ matrix.asset }}
+          STAMP: ${{ matrix.stamp }}
+          SCRIPT: ${{ matrix.script }}
+        run: |
+          set -euo pipefail
+          pin="$(sed -n 's/^[[:space:]]*pinned[[:space:]]*=[[:space:]]*//p' "$STAMP" | head -n1)"
+          if [ -n "$pin" ] && [ "$pin" != "(branch tip)" ]; then
+            echo "::warning title=$ASSET is pinned::$STAMP records pinned = $pin, so this row will not follow Core. If the pin is no longer wanted, run $SCRIPT -Force once and commit the result."
+            echo "📌 \`$ASSET\` is pinned at \`$pin\` and will not follow Core (\`$SCRIPT -Force\` drops the pin)" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Regenerate the terminal layer from the new palette
         if: matrix.regen != ''
         shell: pwsh
