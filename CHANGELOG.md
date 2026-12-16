@@ -46,6 +46,13 @@ so entries are grouped by theme rather than strict semver releases.
 
 ### Fixed
 
+- **starship follows Core again** (`starship/.core-ref`, `vendor-sync.yml`). The vendored
+  `starship.toml` carried a sticky `pinned = v7.3.0` from September, so every Tuesday run
+  honoured the pin, reported "already in step" and never moved; it was missing Core #1320
+  (the Kali dragon's two-space gap). Re-vendored at Core's branch tip with the pin dropped,
+  and `vendor-sync` now raises a warning and a summary line on every run while a `.core-ref`
+  row records a pin, so a pin is a visible decision instead of a silent freeze.
+
 - **psmux: drag, double-click and triple-click copy work again.** `mouse-selection` and
   `pwsh-mouse-selection` were both `off`, which left no mouse copy inside psmux: psmux drew
   no selection, and Windows Terminal passes every unshifted click to psmux. Both are now `on`:

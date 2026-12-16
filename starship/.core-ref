@@ -2,8 +2,8 @@
 # The Core commit this starship.toml was vendored from. dotfiles-doctor reads it.
 source = https://github.com/dotgibson/dotfiles-core.git
 branch = main
-pinned = v7.3.0
-commit = 1368f97210cd86ad7d8454aef565086f473a1b6f
-tag    = v7.3.0
-date   = 2026-09-09
-synced = 2026-09-10T04:23:42Z
+pinned = (branch tip)
+commit = 627756a49680d657e29115748c64b1374d250930
+tag    = v7.20.1-5-g627756a
+date   = 2026-12-15
+synced = 2026-12-16T06:41:14Z
