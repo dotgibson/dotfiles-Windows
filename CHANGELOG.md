@@ -20,6 +20,13 @@ so entries are grouped by theme rather than strict semver releases.
 
 ### Changed
 
+- **Windows Terminal shows the font the Mac shows: JetBrainsMono Nerd Font**
+  (`windows-terminal/settings.json`), with Ghostty's 12px padding instead of none. The default
+  was CaskaydiaCove, copied from the Mac's Ghostty config, but the Mac was never displaying it:
+  the quoted name matched no font there and Ghostty fell back to its built-in JetBrains Mono.
+  `JetBrainsMono-NF` was already in `packages/scoopfile.json`. Zebar keeps CaskaydiaCove, as
+  sketchybar does.
+
 - **psmux bar: even spacing, state glyph first** (`psmux/psmux.conf`). Parity with
   dotgibson/dotfiles-core#1312. The session segment now reads `󰆍 main` (orange `󰠠` with the
   prefix held, yellow `󰆏` in copy mode) instead of a trailing indicator padded to five cells.

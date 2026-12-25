@@ -410,7 +410,7 @@ never imports a second copy (#286); a version guard warns if it is < 2.2.0 (brac
 | WT | `ctrl+shift+w` / `ctrl+shift+f` | ClosePane / FindText | Close pane / find |
 | WT | `ctrl+alt+↑/↓` | scrollToMark previous/next | Jump between shell prompts |
 
-WT ships **Tokyo Night**, CaskaydiaCove Nerd Font 16, `copyOnSelect`, 90% acrylic, atlas engine;
+WT ships **Tokyo Night**, JetBrainsMono Nerd Font 16, `copyOnSelect`, 75% acrylic, atlas engine;
 default profile is PowerShell (`pwsh -NoLogo`), with a `kali-linux` WSL profile and a JetBrains-Mono variant.
 
 ### 4.7 WSL bridge (`os/31-wsl-bridge.ps1`)
