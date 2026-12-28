@@ -6,19 +6,14 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
-### Added
-
-- **Nested tmux over ssh: psmux steps aside** (`powershell/os/30-windows.ps1`,
-  `psmux/psmux.conf`, `ssh/config`). Every Linux box now auto-attaches tmux on an ssh login,
-  so `ssh host` from a psmux pane used to mean two bars and psmux eating `C-a`. A pwsh `ssh`
-  wrapper now puts the pane's psmux session in passthrough (prefix None, key table `off`,
-  status hidden) for the length of an interactive login and restores it in `finally`;
-  **F12** toggles it by hand. It sends `LC_DOTFILES_DEPTH=1` (new `SendEnv`) so the remote bar
-  reads `󰒋 host · L2`. Remote commands, `-N`/`-f`/`-T`/`-W`, redirected output, shells
-  outside psmux and `DOTFILES_TMUX_NEST=0` go straight to `ssh.exe`. Parity with
-  dotgibson/dotfiles-core#1318. psmux's own auto-launch still skips ssh logins INTO Windows.
-
 ### Changed
+
+- **During ssh, psmux stays in charge** (`powershell/os/30-windows.ps1`, `psmux/psmux.conf`,
+  `ssh/config`). Its bar no longer disappears and `C-a` stays its prefix, so new panes and
+  windows open on Windows, not on the server. This replaces the unreleased hand-over that hid
+  the bar for every ssh login (dotgibson/dotfiles-core#1318). The pwsh `ssh` wrapper now only
+  sends `LC_DOTFILES_DEPTH=1`, so a tmux kept on the server uses `C-b`. **F12** still hands
+  every key to the server by hand. psmux's own auto-launch skips ssh logins INTO Windows.
 
 - **Windows Terminal shows the font the Mac shows: JetBrainsMono Nerd Font**
   (`windows-terminal/settings.json`), with Ghostty's 12px padding instead of none. The default

@@ -8,8 +8,8 @@
 
 Host *
     AddKeysToAgent yes
-    # Nested tmux: tell the far side this shell is inside one multiplexer layer, so its
-    # tmux shows "L2" (dotfiles-core tmux/scripts/tmux-nest.sh). LC_* because stock sshd
+    # Nested tmux: tell the far side this shell is inside one multiplexer layer, so a
+    # tmux there takes C-b, not C-a (dotfiles-core tmux/scripts/tmux-nest.sh). LC_* because stock sshd
     # on Debian/Ubuntu/Kali/macOS already AcceptEnv LANG LC_*; the pwsh `ssh` wrapper
     # sets the value only for a login started inside psmux.
     SendEnv LC_DOTFILES_DEPTH

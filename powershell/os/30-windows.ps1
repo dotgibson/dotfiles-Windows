@@ -135,17 +135,16 @@ function modules-localize {
     }
 }
 
-# --- ssh: step psmux aside for a nested remote tmux --------------------------------
-# Every Linux box in the fleet auto-attaches tmux on an ssh login (a dropped link must
-# leave a live session behind), so `ssh host` from a psmux pane nests two multiplexers.
-# For the length of an INTERACTIVE login this wrapper puts the pane's psmux session in
-# passthrough — prefix None, key table `off`, status hidden — so every key, C-a included,
-# reaches the remote tmux and its bar ("󰒋 host · L2") is the only bar; `finally` puts it
-# back however ssh ends. LC_DOTFILES_DEPTH=1 tells the remote it is one layer down
-# (ssh/config SendEnvs it). F12 toggles the same thing by hand (psmux/psmux.conf).
-# Mirrors Core's zsh wrapper (dotgibson/dotfiles-core#1318): a remote command,
-# -N/-f/-T/-W/-O/-G/-V/-Q, redirected output, a shell outside psmux, or
-# DOTFILES_TMUX_NEST=0 go straight to ssh.exe untouched.
+# --- ssh: psmux stays in charge ----------------------------------------------------
+# During an ssh this machine's psmux keeps its bar and its C-a, so a new pane or window
+# opens HERE, and the far side is a plain shell (Core turned off tmux's auto-attach for ssh
+# logins). `keep` on a Linux box starts a tmux session there that outlives the link; the
+# one thing this wrapper does is set LC_DOTFILES_DEPTH=1 for an INTERACTIVE login, so that
+# session knows it is inside a multiplexer, takes C-b instead of C-a, and hides its bar
+# until it has a second window (ssh/config SendEnvs it). F12 hands every key to the far
+# side by hand (psmux/psmux.conf).
+# Same cases as Core's zsh wrapper: a remote command, -N/-f/-T/-W/-O/-G/-V/-Q, redirected
+# output, a shell outside psmux, or DOTFILES_TMUX_NEST=0 go straight to ssh.exe untouched.
 function Test-SshInteractive {
     [OutputType([bool])]
     param([string[]]$SshArgs)
@@ -184,18 +183,11 @@ function ssh {
         & $real.Source @sshArgs
         return
     }
-    # Built as whole argv arrays: the target goes in as data, never as a bare `@name` on a
-    # psmux line (tests/ lints those, since an @option name there would splat away).
-    $t = if ($env:TMUX_PANE) { @('-t', $env:TMUX_PANE) } else { @() }
-    $enter = @('set') + $t + @('prefix', 'None', ';', 'set') + $t + @('key-table', 'off', ';', 'set') + $t + @('status', 'off')
-    $leave = @('set', '-u') + $t + @('prefix', ';', 'set', '-u') + $t + @('key-table', ';', 'set', '-u') + $t + @('status')
     $prevDepth = $env:LC_DOTFILES_DEPTH
     $env:LC_DOTFILES_DEPTH = '1'
-    psmux $enter 2>$null | Out-Null
     try {
         & $real.Source @sshArgs
     } finally {
-        psmux $leave 2>$null | Out-Null
         if ($null -eq $prevDepth) { Remove-Item Env:LC_DOTFILES_DEPTH -ErrorAction SilentlyContinue }
         else { $env:LC_DOTFILES_DEPTH = $prevDepth }
     }
@@ -225,10 +217,8 @@ $InMux = Test-InMux
 # This is the off-switch to reach for if psmux ever misbehaves on launch and you
 # need a prompt without it (you can still run `mux` by hand afterward).
 #
-# Still skips over ssh ($env:SSH_CONNECTION set — Windows OpenSSH sets it). The Linux
-# layers now auto-attach over ssh, because the client's tmux steps aside for them
-# (Ssh-Interactive below, Core's tmux-nest.sh); this box stays out of that until
-# psmux under sshd's ConPTY is proven. Run `mux` by hand for a session over ssh.
+# Skips over ssh ($env:SSH_CONNECTION set — Windows OpenSSH sets it), as every box in the
+# fleet does: an ssh login is a plain shell. Run `mux` by hand for a session over ssh.
 if ((Test-Cmd psmux) -and -not $InMux -and -not $env:PSMUX_AUTOLAUNCHED -and
     $env:PSMUX_NO_AUTOLAUNCH -ne '1' -and -not $env:SSH_CONNECTION -and
     (Test-InteractiveShell)) {
