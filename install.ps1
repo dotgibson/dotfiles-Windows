@@ -604,6 +604,43 @@ function Write-StubItem {
     }
 }
 
+# --- Zebar startup widget -----------------------------------------------------
+# Linking the vanilla-clear pack only makes Zebar AWARE of it. Which widget opens is
+# decided by ~/.glzr/zebar/settings.json, and when that file is missing Zebar writes one
+# that opens its own sample bar (pack glzr-io.starter), so a fresh box showed that
+# instead of ours. Seeded, not linked: Zebar rewrites the file itself. Only a missing
+# file or that untouched default is replaced; any other choice is the user's.
+function Set-ZebarStartup {
+    param([string]$Path = (Join-Path $HOME '.glzr/zebar/settings.json'))
+    if (Test-Path -LiteralPath $Path) {
+        try {
+            $configs = @((Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json).startupConfigs)
+        } catch {
+            Write-DotWarn "Could not read $Path — left as-is."
+            return
+        }
+        if (-not ($configs.Count -eq 1 -and $configs[0].pack -eq 'glzr-io.starter')) {
+            Write-Host "  exists  $Path  (left as-is)" -ForegroundColor DarkGray
+            return
+        }
+    }
+    if ($script:DryRun) {
+        Write-DotHost "  would set the Zebar startup widget to vanilla-clear in $Path" -Color Cyan
+        return
+    }
+    $json = @{ startupConfigs = @(@{ pack = 'vanilla-clear'; widget = 'vanilla-clear'; preset = 'vanilla-clear' }) } |
+        ConvertTo-Json -Depth 4
+    try {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+        # WriteAllText, not Set-Content: 5.1's -Encoding utf8 adds a BOM, which Zebar's
+        # JSON parser rejects.
+        [System.IO.File]::WriteAllText($Path, "$json`n")
+        Write-DotHost "  seeded  $Path  (vanilla-clear; restart Zebar if it is running)" -Color Green
+    } catch {
+        Write-DotWarn "Could not write $Path : $_"
+    }
+}
+
 # Library-only hook: dot-sourcing with DOTFILES_INSTALL_LIBONLY=1 exposes the
 # functions above (for the test suite) without running the bootstrap below.
 if ($env:DOTFILES_INSTALL_LIBONLY -eq '1') { return }
@@ -872,6 +909,8 @@ if (-not (Test-Path -LiteralPath $localPs)) {
     elseif (Test-Path -LiteralPath $localExample) { Copy-Item -LiteralPath $localExample -Destination $localPs }
     else { Write-DotWarn "powershell\local.ps1.example is missing — skipped seeding $localPs." }
 }
+
+Set-ZebarStartup
 
 # Zero-config onboarding (U9): instead of seeding a placeholder the user must
 # remember to hand-edit, ask for the git identity up front. Falls back to the
