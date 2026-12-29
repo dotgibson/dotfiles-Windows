@@ -48,6 +48,11 @@ so entries are grouped by theme rather than strict semver releases.
 
 ### Fixed
 
+- **A new box gets the three-island bar, not Zebar's sample** (`install.ps1`). The widget pack
+  was linked, but Zebar opens whatever `~/.glzr/zebar/settings.json` names, and on first start
+  it writes one naming its own sample. The installer now seeds that file, replacing only a
+  missing one or Zebar's untouched default.
+
 - **starship follows Core again** (`starship/.core-ref`, `vendor-sync.yml`). The vendored
   `starship.toml` carried a sticky `pinned = v7.3.0` from September, so every Tuesday run
   honoured the pin, reported "already in step" and never moved; it was missing Core #1320

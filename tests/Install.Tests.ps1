@@ -225,6 +225,46 @@ Describe 'Link-Item failure handling' {
     }
 }
 
+Describe 'Set-ZebarStartup' {
+    BeforeEach {
+        $script:DryRun = $false
+        $script:Zb = Join-Path $script:Tmp ('zb-' + [guid]::NewGuid().ToString('N') + '/zebar/settings.json')
+    }
+    It 'points a box with no settings at the pack, widget and preset the repo ships' {
+        Set-ZebarStartup -Path $script:Zb
+        $cfg = @((Get-Content $script:Zb -Raw | ConvertFrom-Json).startupConfigs)
+        $cfg.Count | Should -Be 1
+        $repo = Split-Path -Parent $PSScriptRoot
+        $pack = Get-Content (Join-Path $repo 'desktop/zebar/vanilla-clear/zpack.json') -Raw | ConvertFrom-Json
+        $cfg[0].pack   | Should -Be $pack.name
+        $cfg[0].widget | Should -BeIn $pack.widgets.name
+        $cfg[0].preset | Should -BeIn $pack.widgets[0].presets.name
+        [System.IO.File]::ReadAllBytes($script:Zb)[0] | Should -Be ([byte][char]'{') -Because 'Zebar rejects a BOM'
+    }
+    It "replaces Zebar's own first-run default" {
+        New-Item -ItemType Directory -Force -Path (Split-Path $script:Zb) | Out-Null
+        '{"startupConfigs":[{"pack":"glzr-io.starter","widget":"with-glazewm","preset":"default"}]}' | Set-Content $script:Zb
+        Set-ZebarStartup -Path $script:Zb
+        (Get-Content $script:Zb -Raw | ConvertFrom-Json).startupConfigs[0].pack | Should -Be 'vanilla-clear'
+    }
+    It 'leaves <Case> alone' -ForEach @(
+        @{ Case = 'another widget';        Json = '{"startupConfigs":[{"pack":"mine","widget":"a","preset":"b"}]}' }
+        @{ Case = 'a deliberately empty list'; Json = '{"startupConfigs":[]}' }
+        @{ Case = 'the sample beside another'; Json = '{"startupConfigs":[{"pack":"glzr-io.starter"},{"pack":"mine"}]}' }
+        @{ Case = 'a file it cannot parse'; Json = '{ not json' }
+    ) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $script:Zb) | Out-Null
+        Set-Content $script:Zb $Json -NoNewline
+        Set-ZebarStartup -Path $script:Zb
+        Get-Content $script:Zb -Raw | Should -BeExactly $Json
+    }
+    It 'writes nothing in a dry run' {
+        $script:DryRun = $true
+        Set-ZebarStartup -Path $script:Zb
+        Test-Path $script:Zb | Should -BeFalse
+    }
+}
+
 Describe 'install.ps1 step counter' {
     It 'declares a StepTotal matching the number of Write-Step calls' {
         # Guards the "[6/5]" off-by-one: StepTotal was 5 while Write-Step was called

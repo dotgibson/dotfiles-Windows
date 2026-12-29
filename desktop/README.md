@@ -40,16 +40,15 @@ apps aren't installed), so opting in later is just a re-run of the package step.
 
 ## Manual steps (one-time, per the apps' own setup)
 
-These aren't things a dotfile can do for you:
+These aren't things a dotfile can do for you, except 2:
 
 1. **Launch on login.** Add GlazeWM to startup (it launches Zebar via
    `startup_commands`). PowerToys and TranslucentTB each have their own
    "run at startup" toggle in-app.
-2. **Enable the Zebar widget.** The `vanilla-clear` pack is a Zebar **v3 widget
-   pack** (`zpack.json`); Zebar 3.x discovers it under `~/.glzr/zebar/`. Open Zebar,
-   pick the `vanilla-clear` widget, and mark it to start (disable the bundled
-   samples you don't want). GlazeWM's `startup_commands` runs `zebar`, which opens
-   whatever you've marked as startup.
+2. **The Zebar widget needs no step on a new box.** `install.ps1` seeds
+   `~/.glzr/zebar/settings.json` so Zebar opens `vanilla-clear` instead of its built-in
+   sample bar. It leaves the file alone once you have chosen something else; to switch by
+   hand, open Zebar, mark `vanilla-clear` to start and disable the samples.
 3. **PowerToys Run** defaults to `Alt+Space`. That does **not** collide with the
    GlazeWM binds here (which are `Alt`/`Alt+Shift` + letters/numbers).
 
