@@ -6,11 +6,13 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
+## [v1.9.0] - 2027-01-01
+
 ### Changed
 
 - **During ssh, psmux stays in charge** (`powershell/os/30-windows.ps1`, `psmux/psmux.conf`,
   `ssh/config`). Its bar no longer disappears and `C-a` stays its prefix, so new panes and
-  windows open on Windows, not on the server. This replaces the unreleased hand-over that hid
+  windows open on Windows, not on the server. This replaces v1.8.2's hand-over, which hid
   the bar for every ssh login (dotgibson/dotfiles-core#1318). The pwsh `ssh` wrapper now only
   sends `LC_DOTFILES_DEPTH=1`, so a tmux kept on the server uses `C-b`. **F12** still hands
   every key to the server by hand. psmux's own auto-launch skips ssh logins INTO Windows.
@@ -81,6 +83,15 @@ so entries are grouped by theme rather than strict semver releases.
   manual nudge. The error says whether the org secret/variable is not shared with this
   repo or the App is not installed on it. The same step closes dotfiles-core's and
   dotfiles-nvim's `freshness.yml`.
+
+- **psmux panes see tools that scoop adds to PATH** (`powershell/profile.ps1`,
+  `powershell/core/05-lib.ps1`). Panes inherit the PATH of whichever shell first started the
+  `__warm__` pool, so an app scoop installs through `env_add_path` instead of a shim was
+  missing from every pane. starship has been one since 1.27, and its prompt silently fell back
+  to the stock `PS>`. The profile now appends any registry PATH entry the shell lacks before
+  the layers load, and never reorders or removes one. The `Dotfiles` module exports the helper
+  as `Merge-DotPathList`. Only PATH is healed: any other stale variable still needs a pool
+  recycle (`psmux.conf`, under `warm on`).
 
 ## [v1.8.1] - 2026-10-14
 
