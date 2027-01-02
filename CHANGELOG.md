@@ -6,6 +6,12 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
+### Added
+
+- **The WSL shortcuts work with any distro** (`powershell/os/31-wsl-bridge.ps1`). `cdwsl`,
+  `wslip` and `wslhome` were fixed to Kali; set `$env:DOTFILES_WSL_DISTRO` in `local.ps1` to
+  point them at another. Without it nothing changes, and `kali` is always Kali.
+
 ## [v1.9.0] - 2027-01-01
 
 ### Changed

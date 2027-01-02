@@ -51,6 +51,7 @@
         'Test-StubIntoRepo'
         'Test-StubDirIntoRepo'
         'ConvertTo-WslPath'
+        'Get-DotWslDistro'
         'Select-DotHostAddress'
         # remote access: ssh into this host and the distros behind it
         'ConvertTo-DotSshAlias'

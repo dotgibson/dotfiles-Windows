@@ -418,7 +418,7 @@ default profile is PowerShell (`pwsh -NoLogo`), with a `kali-linux` WSL profile 
 | Trigger | Logic | Use |
 |---------|-------|-----|
 | `kali` / `wsls` / `wslip` | `wsl -d kali-linux` / `--list --verbose` / distro IP | Enter Kali / list distros / get its IP |
-| `cdwsl` | `ConvertTo-WslPath` (`C:\…`→`/mnt/c/…`) then open a shell there | Jump into WSL at the current dir |
+| `cdwsl` | `ConvertTo-WslPath` (`C:\…`→`/mnt/c/…`) then open a shell there | Jump into WSL at the current dir. `cdwsl`, `wslip` and `wslhome` use `$env:DOTFILES_WSL_DISTRO`, else Kali |
 | `hostip` / `wslhome` / `wsl-restart` | host IPv4 / `~` in the distro / `wsl --shutdown` | Host↔guest glue |
 
 The host seeds `~/.wslconfig` (from `wsl/windows.wslconfig.example`: `networkingMode=mirrored`,

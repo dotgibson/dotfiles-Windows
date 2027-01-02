@@ -217,9 +217,9 @@ Each function is only defined if its backing tool (`age` / `croc`) is installed 
 |----------|----------|
 | `kali` | Open Kali WSL shell |
 | `wsls` | List WSL distros |
-| `wslip` | WSL distro IP address |
-| `cdwsl [distro]` | Open WSL distro at current Windows directory (translated to WSL path; falls back to distro default) |
-| `wslhome` | Open WSL distro at its home directory (`~`) |
+| `wslip` | IP address of your WSL distro (`$env:DOTFILES_WSL_DISTRO`, else Kali) |
+| `cdwsl [distro]` | Open WSL distro at current Windows directory (translated to WSL path; falls back to distro default). Without a name: `$env:DOTFILES_WSL_DISTRO`, else Kali |
+| `wslhome` | Open the same default distro at its home directory (`~`) |
 | `hostip` | Windows host LAN IPv4 — the address another machine dials (the default-route interface, not a Hyper-V/WSL virtual switch) |
 | `wsl-restart` | Restart the WSL subsystem |
 
