@@ -6,6 +6,12 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
+### Added
+
+- **`install.ps1` explains itself on a locked-down PC.** Under App Control or AppLocker,
+  PowerShell runs it in Constrained Language Mode, where it failed part way with an unrelated
+  error. It now checks first, says who can change that, and stops with nothing changed.
+
 ## [v1.9.0] - 2027-01-01
 
 ### Changed

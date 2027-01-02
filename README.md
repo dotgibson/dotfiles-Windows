@@ -145,6 +145,12 @@ Then **reopen PowerShell 7** (`pwsh`) and continue below.
 **PowerShell 7** (`pwsh`), **`git`**, and **Developer Mode** — all provided by
 Step 0. Already have them? Skip straight to the install.
 
+**Locked-down PCs.** Where a company or school uses App Control or AppLocker, PowerShell runs
+unknown scripts in a restricted mode and this setup cannot work. `install.ps1` says so and
+stops before changing anything. Only the PC's administrators can change that, by approving
+these scripts and the apps scoop puts in your user folder. To check a PC first, run
+`$ExecutionContext.SessionState.LanguageMode`: it has to answer `FullLanguage`.
+
 ### Installation
 
 ```powershell

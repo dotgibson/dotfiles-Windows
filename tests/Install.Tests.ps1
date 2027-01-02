@@ -35,6 +35,17 @@ Describe 'Test-SymlinkCurrent' {
     }
 }
 
+Describe 'a locked-down PC (Constrained Language Mode)' {
+    It 'is told why, and install.ps1 stops with exit 1 before doing anything' {
+        $install = Join-Path (Split-Path -Parent $PSScriptRoot) 'install.ps1'
+        $out = pwsh -NoProfile -Command "`$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'; & '$install' -DryRun; exit `$LASTEXITCODE" 2>&1 | Out-String
+        $LASTEXITCODE | Should -Be 1
+        $out | Should -Match 'ConstrainedLanguage mode'
+        $out | Should -Match 'Nothing was changed'
+        $out | Should -Not -Match 'Exception|not supported|Preview'
+    }
+}
+
 Describe 'Test-CopyCurrent' {
     BeforeEach {
         $script:Cc = Join-Path $script:Tmp ('cc-' + [guid]::NewGuid().ToString('N'))
