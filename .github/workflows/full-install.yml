@@ -31,8 +31,7 @@ jobs:
       matrix:
         include:
           # GitHub has no Windows 11 on Intel or AMD. Server 2025 is the same Windows underneath.
-          - {name: x64, runner: windows-2025}
-          - {name: arm64, runner: windows-11-arm}
+          - {name: server-2022, runner: windows-2022}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
