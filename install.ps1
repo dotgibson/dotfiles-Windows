@@ -99,6 +99,17 @@ function Test-CanSymlink {
     return (($devMode -eq 1) -and ($Edition -eq 'Core'))
 }
 
+# --- is this Windows one the repo supports? ------------------------------------
+# Windows 11 is the target (the same floor configuration.dsc.yaml asserts). Returns the
+# warning to show, or nothing on a supported build. A warning and not a stop: most of the
+# setup still works on Windows 10, it is only never tested there.
+function Get-DotWindowsNotice {
+    [OutputType([string])]
+    param([int]$Build = [Environment]::OSVersion.Version.Build)
+    if ($Build -ge 22000) { return }
+    "This is an older Windows (build $Build). Only Windows 11 (build 22000 or newer) is supported."
+}
+
 # --- Test-SymlinkCurrent ------------------------------------------------------
 # True only when $Link already exists, IS a symbolic link, and points at $Target.
 # This is what makes re-running install.ps1 idempotent: a link that's already
@@ -679,7 +690,12 @@ if (-not $script:DryRun -and $env:LOCALAPPDATA) {
 $script:Completed = $false
 try {
 
-# --- preflight: shell version, Mark-of-the-Web, execution policy --------------
+# --- preflight: Windows version, shell version, Mark-of-the-Web, execution policy --------------
+$windowsNotice = Get-DotWindowsNotice
+if ($windowsNotice) {
+    Write-DotWarn $windowsNotice 'Carrying on, but nothing here is tested on it: mirrored WSL networking will not work, and some apps may not install.'
+}
+
 # Warn (do not block) if running under Windows PowerShell 5.1. Bootstrapping
 # from 5.1 is fine - this run installs pwsh 7 - but the profile is wired for
 # pwsh, so daily work should happen there afterward.

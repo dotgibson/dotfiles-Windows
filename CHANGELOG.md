@@ -6,6 +6,12 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
+### Changed
+
+- **Windows 11 is now stated as the only supported Windows** (`README.md`, `docs/TOOLS.md`,
+  `install.ps1`). The docs said 10 or 11, `configuration.dsc.yaml` already refused anything
+  older than 11, and `install.ps1` checked nothing. It now warns on an older build and carries on.
+
 ## [v1.9.0] - 2027-01-01
 
 ### Changed

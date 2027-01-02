@@ -35,6 +35,22 @@ Describe 'Test-SymlinkCurrent' {
     }
 }
 
+Describe 'Get-DotWindowsNotice' {
+    It 'says nothing on Windows 11 (build <_>)' -ForEach @(22000, 26200) {
+        Get-DotWindowsNotice -Build $_ | Should -BeNullOrEmpty
+    }
+    It 'names the build and the supported version on an older Windows' {
+        Get-DotWindowsNotice -Build 19045 | Should -Match '19045.*Windows 11'
+    }
+    It 'uses the same floor as configuration.dsc.yaml' {
+        $dsc = Get-Content (Join-Path (Split-Path -Parent $PSScriptRoot) 'configuration.dsc.yaml') -Raw
+        $floor = [int][regex]::Match($dsc, "MinVersion: '10\.0\.(\d+)'").Groups[1].Value
+        $floor | Should -BeGreaterThan 0
+        Get-DotWindowsNotice -Build $floor       | Should -BeNullOrEmpty
+        Get-DotWindowsNotice -Build ($floor - 1) | Should -Not -BeNullOrEmpty
+    }
+}
+
 Describe 'Test-CopyCurrent' {
     BeforeEach {
         $script:Cc = Join-Path $script:Tmp ('cc-' + [guid]::NewGuid().ToString('N'))
