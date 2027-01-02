@@ -330,7 +330,7 @@ WSL2 with `networkingMode=mirrored` (see `wsl/windows.wslconfig.example`) lets
 the host and your distros share network interfaces, so a service bound inside
 WSL is reachable at the host's LAN IP without NAT gymnastics. The bridge
 functions (`kali`, `cdwsl`, `hostip`, `wsl-restart`) live in
-`powershell/os/31-wsl-bridge.ps1`.
+`powershell/os/31-wsl-bridge.ps1`. Not on Kali? Set `$env:DOTFILES_WSL_DISTRO` in `local.ps1`.
 
 That's the whole point of the split: the host gives you a great terminal —
 now with psmux for native multiplexing — and a clean way into WSL; the **Kali

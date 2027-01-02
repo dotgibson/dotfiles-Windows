@@ -23,6 +23,17 @@ function ConvertTo-WslPath {
     return $null
 }
 
+# --- Get-DotWslDistro ---------------------------------------------------------
+# The distro the bridge verbs (cdwsl, wslip, wslhome) mean when none is named: the
+# DOTFILES_WSL_DISTRO setting, else Kali. Read on every call, because local.ps1 is where
+# people set it and local.ps1 loads last.
+function Get-DotWslDistro {
+    [OutputType([string])]
+    param()
+    if ([string]::IsNullOrWhiteSpace($env:DOTFILES_WSL_DISTRO)) { return 'kali-linux' }
+    return $env:DOTFILES_WSL_DISTRO.Trim()
+}
+
 # --- Select-DotHostAddress ----------------------------------------------------
 # Pick the host's LAN IPv4 — the address ANOTHER machine dials — out of the set
 # Windows reports. Pure: the caller does the two OS reads and this decides, so

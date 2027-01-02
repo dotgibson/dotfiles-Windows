@@ -42,8 +42,9 @@
 # $env:HTTP_PROXY  = 'http://127.0.0.1:8080'
 # $env:HTTPS_PROXY = 'http://127.0.0.1:8080'
 
-# Example: override the default WSL distro for the bridge functions
-# function kali { wsl -d kali-linux @args }
+# The WSL distro that cdwsl, wslip and wslhome open when you name none (default: kali-linux).
+# `wsl --list` shows the names. `kali` always opens Kali.
+# $env:DOTFILES_WSL_DISTRO = 'Ubuntu-24.04'
 
 # Example: a machine-specific alias
 # function work { Set-Location 'C:\path\to\project' }

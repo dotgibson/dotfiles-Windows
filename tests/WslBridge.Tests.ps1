@@ -29,6 +29,36 @@ Describe 'ConvertTo-WslPath' {
     }
 }
 
+Describe 'the default WSL distro' {
+    BeforeAll {
+        $script:Before = $env:DOTFILES_WSL_DISTRO
+        # A wsl that says what it was asked for, so the real verbs can be run.
+        function global:wsl { "$args" }
+        function Test-Cmd { $true }   # the fragment loads only where wsl exists
+        . (Join-Path $RepoRoot 'powershell/os/31-wsl-bridge.ps1')
+    }
+    AfterEach { $env:DOTFILES_WSL_DISTRO = $script:Before }
+    AfterAll { Remove-Item Function:\wsl -ErrorAction SilentlyContinue }
+
+    It 'is Kali when nothing is set' {
+        foreach ($empty in $null, '', '  ') {
+            $env:DOTFILES_WSL_DISTRO = $empty
+            Get-DotWslDistro | Should -Be 'kali-linux'
+        }
+    }
+    It 'sends cdwsl, wslip and wslhome to the one in the setting' {
+        $env:DOTFILES_WSL_DISTRO = ' Ubuntu-24.04 '
+        wslip   | Should -BeLike '-d Ubuntu-24.04*hostname -I'   # a function swallows the --
+        wslhome | Should -Be '-d Ubuntu-24.04 --cd ~'
+        cdwsl   | Should -BeLike '-d Ubuntu-24.04*'
+    }
+    It 'leaves a named distro and `kali` alone' {
+        $env:DOTFILES_WSL_DISTRO = 'Ubuntu-24.04'
+        cdwsl Debian | Should -BeLike '-d Debian*'
+        kali         | Should -Be '-d kali-linux'
+    }
+}
+
 # --- Select-DotHostAddress ----------------------------------------------------
 # The bug this exists to stop: on a box with a Hyper-V/WSL virtual switch, the
 # naive pick returns a 172.x address on `vEthernet (Default Switch)` that no

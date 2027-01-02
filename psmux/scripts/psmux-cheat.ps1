@@ -77,7 +77,7 @@ $rows = @(
     ,@('cmd', 'mkbak <file>',        'timestamped backup of a file')
     ,@('cmd', 'extract <file>',      'extract any archive type')
     ,@('cmd', 'sha256 <file>',       'SHA-256 of a file (also sha1 / md5)')
-    ,@('cmd', 'kali / cdwsl',        'jump into Kali / into Kali at the current dir')
+    ,@('cmd', 'kali / cdwsl',        'jump into Kali / your WSL distro at the current dir')
     ,@('cmd', 'wsls / hostip',       'WSL distro status / host LAN IP')
     ,@('cmd', 'maint-install [HH:MM]', 'schedule daily maintenance (default 13:00)')
     ,@('cmd', 'maint-run / maint-log -f', 'run maintenance now / follow the log')
