@@ -6,6 +6,24 @@ so entries are grouped by theme rather than strict semver releases.
 
 ## [Unreleased]
 
+### Added
+
+- **A weekly test that installs everything** (`tests/Full-Install.ps1`,
+  `.github/workflows/full-install.yml`). CI used to lint the install scripts and never run them.
+  This runs `install.ps1` on a clean Windows PC, Intel/AMD and ARM, then a second time, and
+  starts the programs, the profile, psmux and Neovim. It also runs on pull requests that change
+  the packages or the install scripts. GitHub's ARM machine has no winget, so the winget apps are
+  tested on Intel/AMD only.
+
+### Fixed
+
+- **gum was the wrong program** (`packages/scoopfile.json`). In scoop, `gum` is a wrapper for
+  Gradle and Maven. Charm's gum, which the install prompts use, is `charm-gum`. If a PC has the
+  wrong one, `scoop uninstall gum` removes it.
+- **An app that is already there no longer counts as failed** (`packages/Install-Packages.ps1`).
+  winget's list leaves out apps another installer put there, such as Zebar, which comes with
+  GlazeWM. The install then tried them on every run and reported a failure every time.
+
 ## [v1.9.0] - 2027-01-01
 
 ### Changed

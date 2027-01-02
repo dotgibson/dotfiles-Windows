@@ -42,7 +42,7 @@
     { "Name": "doggo", "Source": "main" },
     { "Name": "sd", "Source": "main" },
     { "Name": "glow", "Source": "main" },
-    { "Name": "gum", "Source": "main" },
+    { "Name": "charm-gum", "Source": "main" },
     { "Name": "psmux", "Source": "psmux" },
     { "Name": "openssh", "Source": "main" },
     { "Name": "atuin", "Source": "main" },
