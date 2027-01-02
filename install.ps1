@@ -27,6 +27,18 @@ param(
     [switch]$Help
 )
 
+# --- is this PC locked down? --------------------------------------------------
+# App Control and AppLocker run a script they do not know in Constrained Language Mode, where
+# much of PowerShell is refused: this script would stop half way with an error that does not
+# say why. First, before anything changes, and with nothing that mode refuses.
+if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') {
+    Write-Host "install.ps1 cannot run on this PC: PowerShell is in $($ExecutionContext.SessionState.LanguageMode) mode." -ForegroundColor Red
+    Write-Host 'Nothing was changed. This is a security policy (App Control or AppLocker), usually set by the'
+    Write-Host 'organization that manages the PC. Only its administrators can allow these scripts and the'
+    Write-Host 'apps they install. See "Locked-down PCs" in README.md.'
+    exit 1
+}
+
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 
