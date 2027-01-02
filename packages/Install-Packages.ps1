@@ -553,7 +553,12 @@ if (-not $SkipWinget) {
                 }
                 winget @wgInstall
                 $sw.Stop()
-                if ($LASTEXITCODE -ne 0) {
+                if ($LASTEXITCODE -eq -1978335189) {
+                    # UPDATE_NOT_APPLICABLE: it is on this PC after all. winget's export leaves out
+                    # what another installer put there (Zebar arrives with GlazeWM), so the check
+                    # above can miss one, and winget then looks for an upgrade and finds none.
+                    Write-DotHost '      already installed, and winget has no update for it' -Color DarkGray
+                } elseif ($LASTEXITCODE -ne 0) {
                     Write-DotWarn "$id failed (winget exit $LASTEXITCODE) — skipping, continuing the batch"
                     $failed.Add("winget:$id")
                 } else {

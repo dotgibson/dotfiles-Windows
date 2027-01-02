@@ -1,0 +1,43 @@
+name: full install
+
+# The real thing: install.ps1 with every package, on both kinds of PC. ci.yml installs
+# nothing, so a renamed package, or one with no build for ARM, shows up only here.
+on:
+  pull_request:
+    paths:
+      - install.ps1
+      - packages/**
+      - tests/Full-Install.ps1
+      - .github/workflows/full-install.yml
+  schedule:
+    - cron: '47 10 * * 1' # Mondays: a package renamed or dropped since the last change
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-install-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: install (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # GitHub has no Windows 11 on Intel or AMD. Server 2025 is the same Windows underneath.
+          - {name: x64, runner: windows-2025}
+          - {name: arm64, runner: windows-11-arm}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - shell: pwsh
+        run: ./tests/Full-Install.ps1
+        env:
+          # mise asks GitHub for releases, and runners share their anonymous limit.
+          GITHUB_TOKEN: ${{ github.token }}
