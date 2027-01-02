@@ -142,6 +142,9 @@ Then **reopen PowerShell 7** (`pwsh`) and continue below.
 
 ### Prerequisites
 
+**Windows 11.** Windows 10 is not supported: `configuration.dsc.yaml` refuses it, and
+`install.ps1` warns and carries on, but nothing here is tested there.
+
 **PowerShell 7** (`pwsh`), **`git`**, and **Developer Mode** — all provided by
 Step 0. Already have them? Skip straight to the install.
 
